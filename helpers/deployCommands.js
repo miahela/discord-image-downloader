@@ -1,6 +1,7 @@
 /*jshint esversion: 11 */
 
 const fs = require('node:fs');
+const path = require('node:path');
 const {
 	REST,
 	Routes
@@ -8,12 +9,12 @@ const {
 const {
 	CLIENT_ID,
 	TOKEN
-} = require('../config.json');
+} = require('./config');
 
 const commands = [];
 
 // Read command files from the 'commands' directory
-const files = fs.readdirSync('./commands').filter(file => file.endsWith('.js'));
+const files = fs.readdirSync(path.join(__dirname, '..', 'commands')).filter(file => file.endsWith('.js'));
 
 for (const file of files) {
 	const command = require(`../commands/${file}`);

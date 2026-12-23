@@ -1,10 +1,11 @@
 {
   "name": "imagebot",
   "version": "1.0.0",
-  "description": "",
+  "description": "Discord slash command that saves images from channel history to a local folder",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "author": "",
   "license": "ISC",

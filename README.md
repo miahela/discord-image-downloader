@@ -1,99 +1,74 @@
-# Discord-Image-Downloader
+# Discord Image Downloader
 
-Discord-Image-Downloader is a Discord bot that allows you to download and save the last upscaled images posted in a channel by the Midjourney bot. You can specify the number of images to download and the number of messages to read.
+A Discord bot with one slash command, `/extract`, that saves images from a channel's history to a folder on the machine running the bot. By default it only picks up upscaled images posted by the Midjourney bot, which saves opening and downloading them one by one.
 
-## Features
+<!-- Screenshot placeholder: add docs/screenshot.png, then replace this comment with ![/extract in a channel](docs/screenshot.png) -->
 
-- Download the last upscaled images from a channel
-- Set the number of images to download
-- Set the number of messages to read
+## Set up the Discord app
 
-## Table of Contents
+1. Create an application at https://discord.com/developers/applications and add a bot.
+2. On the **Bot** page, copy the token and turn on **Message Content Intent**. Without it Discord returns other users' messages with no text or attachments.
+3. Invite it to your server with the `bot` and `applications.commands` scopes, plus the **View Channel** and **Read Message History** permissions.
 
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Configuration](#configuration)
-- [Commands](#commands)
+## Run it
 
-## Prerequisites
+You need Node.js 18 or newer.
 
-- Node.js v16.6.0 or higher
-- NPM v7 or higher
-- Discord.js v14.9.0 or higher
-- Image Downloader v4.3.0 or higher
+```sh
+git clone https://github.com/miahela/discord-image-downloader.git
+cd discord-image-downloader
+npm install
+```
 
-## Installation
+Copy `configExample.json` to `config.json`, fill in your token and application ID, then:
 
-1. Clone this repository:
-   ```
-   git clone https://github.com/miahela/DiscordBot-DownloadUpscaledMidjourneyPhotos.git
-   ```
-2. Install the required dependencies:
-   ```
-   npm install
-   ```
-3. Rename `configExample.json` to `config.json` and update the contents with your Discord bot token and other settings.
+```sh
+npm start
+```
 
-4. Start the bot:
-   ```
-   node index.js
-   ```
-
-## Usage
-
-To use the Discord-Image-Downloader, invite the bot to your Discord server and grant it the necessary permissions.
-
-By default, the bot is configured to only download upscaled images posted by the Midjourney bot. If you want to download any images (not just Midjourney's images), you can make the required changes to the config.json file.
+The bot registers the `/extract` command globally each time it starts.
 
 ## Configuration
 
-The configuration file `config.json` should contain the following fields:
+`config.json` is gitignored. Never commit it.
 
-```json
-{
-    "TOKEN": "Bot Token from Discord",
-    "CLIENT_ID": "Your application ID",
-    "DOWNLOAD_LOCATION": "Your download location",
-    "DEFAULT_READ_MESSAGES_LIMIT": 100,
-    "DEFAULT_IMAGES_LIMIT": 40,
-    "MIDJOURNEY_ID": "936929561302675456",
-    "MIDJOURNEY_ONLY": true,
-    "UPSCALED_ONLY": true
-}
-```
+| Key | Required | Default | What it does |
+| --- | --- | --- | --- |
+| `TOKEN` | yes | | Bot token |
+| `CLIENT_ID` | yes | | Application ID |
+| `DOWNLOAD_LOCATION` | yes | | Folder for saved images. Full path, or relative to the project folder. Created if missing. |
+| `DEFAULT_READ_MESSAGES_LIMIT` | no | `100` | Messages to read when not given in the command |
+| `DEFAULT_IMAGES_LIMIT` | no | `40` | Images to save when not given in the command |
+| `MIDJOURNEY_ID` | no | `936929561302675456` | User ID to filter on. The default is the public Midjourney bot. |
+| `MIDJOURNEY_ONLY` | no | `true` | Only save files posted by `MIDJOURNEY_ID` |
+| `UPSCALED_ONLY` | no | `true` | Only save messages whose text contains `Image #<number>` |
 
-- `TOKEN`: (REQUIRED) Your Discord bot token.
-- `CLIENT_ID`: (REQUIRED) Your application ID.
-- `DOWNLOAD_LOCATION`: (REQUIRED) Full path of the folder where downloaded images should be saved. Ex. `C:\\Users\\User\\Downloads\\` for Windows or `/Users/user/Downloads/` for Linux/Mac
-- `DEFAULT_READ_MESSAGES_LIMIT`: (Optional) Default number of messages to read. Default: 100.
-- `DEFAULT_IMAGES_LIMIT`: (Optional) Default number of images to download. Default: 40.
-- `MIDJOURNEY_ID`: (Optional) The user ID of the Midjourney bot. If you want to download only messages of some specific user (not Midjourney) replace the default id with the user ID of your targeted user.
-- `MIDJOURNEY_ONLY`: (Optional) If set to `true`, the bot will only download images posted by the Midjourney bot. Default: true.
-- `UPSCALED_ONLY`: (Optional) If set to `true`, the bot will only download upscaled images by Midjourney. Default: true.
+## Usage
 
-Make sure to replace the placeholders with your actual Discord bot token, application ID, download location. Adjust the default values for `DEFAULT_READ_MESSAGES_LIMIT`, `DEFAULT_IMAGES_LIMIT`, `MIDJOURNEY_ONLY` and `UPSCALED_ONLY` if necessary.
-
-
-## Commands
-
-The bot currently supports the following command:
-
-### extract
-
-Downloads the last upscaled images in the channel this command is invoked from.
+Run the command in the channel you want to pull from:
 
 ```
-/extract [images] [messages]
+/extract images:10 messages:50
 ```
 
-- `images`: (Optional) The number of images to download. Default: 40.
-- `messages`: (Optional) The number of messages to read. Default: 100.
+This reads the last 50 messages and saves up to 10 matching images. Both options can be left out.
 
-Example:
+## Tests
 
+```sh
+npm test
 ```
-/extract images=10 messages=50
-```
 
-This command downloads the last 10 upscaled images from the last 50 messages in the channel.
+The tests use a fake channel and a local HTTP server, so they need no token and never contact Discord.
+
+## Stack
+
+Node.js, discord.js 14, image-downloader, and Node's built-in test runner.
+
+## Known limits
+
+- Upscale detection matches the `Image #<number>` text. Other Midjourney message formats are skipped unless `UPSCALED_ONLY` is `false`.
+- It saves every attachment on a matching message, whatever the file type.
+- A file already in the folder with the same name is overwritten.
+- Anyone who can use slash commands in the server can run `/extract` and write files to the host machine. Restrict the command in your server's integration settings.
+- The bot's reply shows the download folder path to the channel.

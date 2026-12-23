@@ -6,6 +6,7 @@ const {
     ChatInputCommandInteraction,
 } = require('discord.js');
 const download = require('image-downloader');
+const fs = require('node:fs');
 const path = require('path');
 const {
     DEFAULT_READ_MESSAGES_LIMIT,
@@ -14,7 +15,7 @@ const {
     MIDJOURNEY_ID,
     MIDJOURNEY_ONLY,
     UPSCALED_ONLY,
-} = require('../config.json');
+} = require('../helpers/config');
 const fetchMessages = require('../helpers/fetchMessages');
 
 const UPSCALED_PATTERN = /Image\s+#\d+/; //This is the pattern thath Midjourney uses for upscaled images
@@ -44,12 +45,15 @@ module.exports = {
             // Retrieve number of images and messages from passed as commands to the bot, or use defaults
             const numberOfImages = interaction.options.getInteger('images') ?? DEFAULT_IMAGES_LIMIT;
             const numberOfMessages = interaction.options.getInteger('messages') ?? DEFAULT_READ_MESSAGES_LIMIT;
+            let queuedImages = 0;
             let savedImages = 0;
+            const usedNames = new Set();
 
             await interaction.deferReply();
             let messages = await fetchMessages(interaction.channel, numberOfMessages);
 
             console.log(`Received ${messages.size} messages`);
+            fs.mkdirSync(DOWNLOAD_LOCATION, { recursive: true });
 
             let downloadPromises = []; // an array to hold all download promises
 
@@ -60,10 +64,12 @@ module.exports = {
 
                 if (isCorrectAuthor && hasAttachments && isUpscaledImage) {
                     element.attachments.forEach(image => {
-                        if (savedImages < numberOfImages) {
-                            console.log(savedImages, numberOfImages)
+                        if (queuedImages < numberOfImages) {
                             let link = image.url;
-                            const imageDestination = path.join(DOWNLOAD_LOCATION, image.name);
+                            // Prefix the attachment ID only when two files share a name.
+                            const fileName = usedNames.has(image.name) ? `${image.id}-${image.name}` : image.name;
+                            usedNames.add(image.name);
+                            const imageDestination = path.join(DOWNLOAD_LOCATION, fileName);
 
                             // push the download promise to the array
                             downloadPromises.push(
@@ -74,12 +80,13 @@ module.exports = {
                                 .then(({
                                     filename
                                 }) => {
+                                    savedImages++;
                                     console.log("Saved to ", filename);
                                 })
                                 .catch(console.error)
 
                             );
-                            savedImages++;
+                            queuedImages++;
                         }
                     });
                 }
@@ -87,9 +94,13 @@ module.exports = {
 
             await Promise.all(downloadPromises);
             // Reply to user indicating images have been saved
-            await interaction.editReply(`Saved ${savedImages} images to ${DOWNLOAD_LOCATION}`);
+            const failed = queuedImages - savedImages;
+            const note = failed ? ` (${failed} failed, see the bot console)` : '';
+            await interaction.editReply(`Saved ${savedImages} images to ${DOWNLOAD_LOCATION}${note}`);
         } catch (error) {
             console.error("Error executing command", error);
+            await interaction.editReply('Could not save the images. Check the bot console for details.')
+                .catch(console.error);
         }
     },
 };

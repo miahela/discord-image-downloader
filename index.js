@@ -8,7 +8,7 @@ const {
 	GatewayIntentBits,
 	Collection
 } = require('discord.js');
-const config = require('./config.json');
+const config = require('./helpers/config');
 const deployCommands = require('./helpers/deployCommands');
 
 const client = new Client({
