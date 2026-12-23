@@ -2,7 +2,9 @@
 
 A Discord bot with one slash command, `/extract`, that saves images from a channel's history to a folder on the machine running the bot. By default it only picks up upscaled images posted by the Midjourney bot, which saves opening and downloading them one by one.
 
-<!-- Screenshot placeholder: add docs/screenshot.png, then replace this comment with ![/extract in a channel](docs/screenshot.png) -->
+![Console output of the extract command](docs/screenshot.png)
+
+*Real output of the `/extract` handler on sample data: four made-up messages in a fake channel, two of them matching. This is not a live Discord run.*
 
 ## Set up the Discord app
 
@@ -60,6 +62,10 @@ npm test
 ```
 
 The tests use a fake channel and a local HTTP server, so they need no token and never contact Discord.
+
+**Tested:** default settings and filters, download folder handling, duplicate file names, failed downloads, error replies, and building the `/extract` command for registration.
+
+**Not tested:** the current version has not been run against live Discord. That leaves logging in, registering the command, and reading a real channel unchecked.
 
 ## Stack
 
